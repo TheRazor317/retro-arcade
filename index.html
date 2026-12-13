@@ -61,4 +61,80 @@ canvas.addEventListener('touchmove',e=>{e.preventDefault();const r=canvas.getBou
 let touchStart=null;canvas.addEventListener('touchstart',e=>{touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});canvas.addEventListener('touchend',e=>{if(game!=='snake'||!touchStart)return;let dx=e.changedTouches[0].clientX-touchStart.x,dy=e.changedTouches[0].clientY-touchStart.y;if(Math.abs(dx)>Math.abs(dy)){if(dx>0&&dir.x!==-1)nextDir={x:1,y:0};else if(dx<0&&dir.x!==1)nextDir={x:-1,y:0}}else{if(dy>0&&dir.y!==-1)nextDir={x:0,y:1};else if(dy<0&&dir.y!==1)nextDir={x:0,y:-1}}touchStart=null});
 choose('snake');
 </script>
-</body></html>
+</body></html> <section id="zip-arcade" style="padding:24px; background:#171717; color:white; border-radius:12px; margin:20px auto; max-width:900px;">
+  <h2>🎮 Jugar con mis ZIP</h2>
+  <p>Selecciona la consola y un archivo ZIP compatible.</p>
+
+  <label for="zip-console">Consola:</label>
+  <select id="zip-console">
+    <option value="nes">NES</option>
+    <option value="snes">Super Nintendo (SNES)</option>
+    <option value="gb">Game Boy</option>
+    <option value="gba">Game Boy Advance</option>
+    <option value="n64">Nintendo 64</option>
+    <option value="segaMD">Sega Mega Drive</option>
+    <option value="psx">PlayStation</option>
+  </select>
+
+  <p><input id="zip-rom" type="file" accept=".zip,.7z,.rar,.nes,.sfc,.smc,.gb,.gbc,.gba,.n64,.z64,.md,.gen,.bin,.cue,.iso" /></p>
+  <button id="zip-play" type="button">Cargar y jugar</button>
+  <p id="zip-status" role="status">Selecciona tu juego.</p>
+  <div id="zip-game" style="width:100%; min-height:400px; margin-top:20px;"></div>
+</section>
+
+<script>
+(() => {
+  const button = document.getElementById('zip-play');
+  const input = document.getElementById('zip-rom');
+  const consoleSelect = document.getElementById('zip-console');
+  const status = document.getElementById('zip-status');
+  const game = document.getElementById('zip-game');
+  let loading = false;
+
+  button.addEventListener('click', () => {
+    if (loading) return;
+
+    const file = input.files[0];
+    if (!file) {
+      status.textContent = 'Primero selecciona un archivo de juego.';
+      return;
+    }
+
+    const core = consoleSelect.value;
+    const ext = file.name.split('.').pop().toLowerCase();
+
+    if (['zip', '7z', 'rar'].includes(ext) === false &&
+        ext !== 'nes' && ext !== 'sfc' && ext !== 'smc' &&
+        ext !== 'gb' && ext !== 'gbc' && ext !== 'gba' &&
+        ext !== 'n64' && ext !== 'z64' && ext !== 'md' &&
+        ext !== 'gen' && ext !== 'bin' && ext !== 'cue' &&
+        ext !== 'iso') {
+      status.textContent = 'Formato no reconocido. Prueba con un ZIP compatible.';
+      return;
+    }
+
+    loading = true;
+    button.disabled = true;
+    status.textContent = 'Cargando emulador…';
+
+    game.replaceChildren();
+    window.EJS_player = '#zip-game';
+    window.EJS_gameName = file.name.replace(/\.[^.]+$/, '');
+    window.EJS_gameUrl = file;
+    window.EJS_core = core;
+    window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+    window.EJS_startOnLoaded = true;
+
+    const script = document.createElement('script');
+    script.src = window.EJS_pathtodata + 'loader.js';
+    script.onload = () => {
+      status.textContent = 'Emulador iniciado. Espera a que cargue el juego.';
+    };
+    script.onerror = () => {
+      status.textContent = 'No se pudo cargar EmulatorJS. Comprueba tu conexión.';
+      button.disabled = false;
+      loading = false;
+    };
+    document.body.appendChild(script);
+  });
+})();

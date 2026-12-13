@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RETRO ARCADE</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+:root{--bg:#090b18;--panel:#14182b;--cyan:#42f5e9;--pink:#ff4fd8;--yellow:#ffe66d;--white:#f5f7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#20234a 0,#090b18 60%);color:var(--white);font-family:'VT323',monospace;font-size:22px;min-height:100vh}
+header{text-align:center;padding:35px 16px 22px}h1{font:clamp(24px,5vw,46px) 'Press Start 2P';color:var(--cyan);text-shadow:4px 4px 0 #8b35a9,0 0 22px #42f5e977;margin:12px 0 18px}.sub{color:#c4c9e8;font-size:27px}
+main{width:min(1050px,94%);margin:auto}.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:24px 0}
+.card{background:linear-gradient(145deg,#1a2040,#111426);border:2px solid #343b66;border-radius:12px;padding:18px;text-align:center;box-shadow:0 8px 0 #070914;cursor:pointer;transition:.15s}.card:hover,.card.active{transform:translateY(-4px);border-color:var(--pink);box-shadow:0 8px 0 #070914,0 0 18px #ff4fd855}
+.emoji{font-size:52px;display:block;margin-bottom:12px}.card h2{font:12px 'Press Start 2P';line-height:1.8;color:var(--yellow)}.card p{color:#c6cbe6;margin:8px 0}
+button{font:12px 'Press Start 2P';background:var(--pink);color:#160c20;border:0;border-radius:7px;padding:13px 15px;cursor:pointer}button:hover{filter:brightness(1.15);transform:scale(1.02)}button.secondary{background:#343b66;color:white}
+.arcade{background:#101429;border:2px solid var(--cyan);border-radius:14px;padding:18px;margin:25px 0 40px;box-shadow:0 0 28px #42f5e922}
+.arcade-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.arcade h2{font:14px 'Press Start 2P';color:var(--cyan)}#status{color:var(--yellow)}
+canvas{display:block;width:min(100%,640px);height:auto;aspect-ratio:4/3;background:#050711;border:2px solid #343b66;margin:16px auto;image-rendering:pixelated}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.hint{text-align:center;color:#b8bfdc;margin:12px 0 0}
+footer{text-align:center;color:#777f9e;padding:5px 15px 28px}
+@media(max-width:500px){.arcade{padding:12px}.arcade h2{font-size:11px}}
+</style>
+</head>
+<body>
+<header><div style="color:var(--pink);letter-spacing:5px">★ INSERT COIN ★</div><h1>RETRO ARCADE</h1><div class="sub">Tu rincón de juegos clásicos</div></header>
+<main>
+<section class="games">
+<div class="card active" data-game="snake"><span class="emoji">🐍</span><h2>SNAKE</h2><p>¡Come, crece y no choques!</p><button>JUGAR</button></div>
+<div class="card" data-game="pong"><span class="emoji">🏓</span><h2>PONG</h2><p>El duelo de palas clásico.</p><button>JUGAR</button></div>
+<div class="card" data-game="breakout"><span class="emoji">🧱</span><h2>BREAKOUT</h2><p>Rompe todos los bloques.</p><button>JUGAR</button></div>
+</section>
+<section class="arcade">
+<div class="arcade-top"><h2 id="gameTitle">SNAKE</h2><span id="status">Pulsa «Iniciar» para jugar</span></div>
+<canvas id="screen" width="640" height="480" aria-label="Pantalla del juego"></canvas>
+<div class="controls"><button id="start">INICIAR / REINICIAR</button><button class="secondary" id="pause">PAUSA</button></div>
+<p class="hint" id="hint">Controles: flechas o WASD · En móvil, desliza sobre la pantalla.</p>
+</section>
+</main>
+<footer>CREADO POR RAZOR317 · Juegos originales inspirados en la era arcade</footer>
+<script>
+const canvas=document.querySelector('#screen'),ctx=canvas.getContext('2d'),statusEl=document.querySelector('#status'),title=document.querySelector('#gameTitle'),hint=document.querySelector('#hint');
+let game='snake',timer=null,running=false,score=0,snake,dir,nextDir,food,paddle,ball,bricks=[];
+const W=640,H=480;
+function stop(){if(timer)clearInterval(timer);timer=null;running=false}
+function choose(g){stop();game=g;document.querySelectorAll('.card').forEach(c=>c.classList.toggle('active',c.dataset.game===g));title.textContent=g.toUpperCase();score=0;statusEl.textContent='Pulsa «Iniciar» para jugar';if(g==='snake')hint.textContent='Controles: flechas o WASD · En móvil, desliza sobre la pantalla.';if(g==='pong')hint.textContent='Controles: ↑ / ↓ o W / S · También puedes mover la pala con el ratón.';if(g==='breakout')hint.textContent='Controles: ← / → o A / D · También puedes mover la pala con el ratón.';drawIdle()}
+function text(t,y,size=22){ctx.fillStyle='#ffe66d';ctx.font=`${size}px "Courier New"`;ctx.textAlign='center';ctx.fillText(t,W/2,y)}
+function drawIdle(){ctx.fillStyle='#050711';ctx.fillRect(0,0,W,H);text('RETRO ARCADE',205,34);text('PULSA INICIAR',260,22);text(game.toUpperCase(),310,18)}
+function start(){stop();score=0;if(game==='snake'){snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir={x:1,y:0};nextDir=dir;spawnFood();timer=setInterval(tickSnake,115)}else if(game==='pong'){paddle={y:190,ai:190};ball={x:320,y:240,vx:4,vy:3};timer=setInterval(tickPong,16)}else{paddle={x:270};ball={x:320,y:400,vx:3,vy:-4};bricks=[];for(let r=0;r<5;r++)for(let c=0;c<9;c++)bricks.push({x:35+c*64,y:55+r*27,on:true});timer=setInterval(tickBreakout,16)}running=true;statusEl.textContent='Puntuación: 0';}
+function end(msg){stop();statusEl.textContent=msg;ctx.fillStyle='#050711';ctx.fillRect(0,0,W,H);text(msg,220,30);text('Puntuación: '+score,270,22);text('Pulsa Iniciar para volver',320,17)}
+function spawnFood(){food={x:Math.floor(Math.random()*30),y:Math.floor(Math.random()*22)}}
+function tickSnake(){dir=nextDir;let h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};if(h.x<0||h.y<0||h.x>=32||h.y>=24||snake.some(p=>p.x===h.x&&p.y===h.y)){end('¡FIN DE PARTIDA!');return}snake.unshift(h);if(h.x===food.x&&h.y===food.y){score+=10;spawnFood()}else snake.pop();ctx.fillStyle='#050711';ctx.fillRect(0,0,W,H);ctx.fillStyle='#42f5e9';snake.forEach((p,i)=>{ctx.fillStyle=i?'#23a99f':'#a4fff7';ctx.fillRect(p.x*20+1,p.y*20+1,18,18)});ctx.fillStyle='#ff4fd8';ctx.fillRect(food.x*20+3,food.y*20+3,14,14);statusEl.textContent='Puntuación: '+score}
+function tickPong(){ball.x+=ball.vx;ball.y+=ball.vy;if(ball.y<8||ball.y>H-8)ball.vy*=-1;paddle.ai+=(ball.y-(paddle.ai+50))*.075;paddle.ai=Math.max(0,Math.min(H-100,paddle.ai));if(ball.x<35&&ball.y>paddle.y&&ball.y<paddle.y+100){ball.vx=Math.abs(ball.vx)*1.06;score+=1}if(ball.x>W-35&&ball.y>paddle.ai&&ball.y<paddle.ai+100)ball.vx=-Math.abs(ball.vx)*1.04;if(ball.x<0){end('¡GANA LA CPU!');return}if(ball.x>W){score+=5;ball={x:320,y:240,vx:-4,vy:3}}ctx.fillStyle='#050711';ctx.fillRect(0,0,W,H);ctx.fillStyle='#42f5e9';ctx.fillRect(18,paddle.y,12,100);ctx.fillStyle='#ff4fd8';ctx.fillRect(W-30,paddle.ai,12,100);ctx.fillStyle='#777f9e';for(let y=0;y<H;y+=24)ctx.fillRect(318,y,4,12);ctx.fillStyle='#ffe66d';ctx.fillRect(ball.x-8,ball.y-8,16,16);statusEl.textContent='Puntuación: '+score}
+function tickBreakout(){ball.x+=ball.vx;ball.y+=ball.vy;if(ball.x<8||ball.x>W-8)ball.vx*=-1;if(ball.y<8)ball.vy*=-1;if(ball.y>H){end('¡FIN DE PARTIDA!');return}if(ball.y>H-48&&ball.x>paddle.x&&ball.x<paddle.x+100){ball.vy=-Math.abs(ball.vy);ball.vx+=(ball.x-(paddle.x+50))*.035}for(const b of bricks)if(b.on&&ball.x>b.x&&ball.x<b.x+54&&ball.y>b.y&&ball.y<b.y+17){b.on=false;ball.vy*=-1;score+=10;break}if(bricks.every(b=>!b.on)){end('¡HAS GANADO!');return}ctx.fillStyle='#050711';ctx.fillRect(0,0,W,H);bricks.forEach((b,i)=>{if(b.on){ctx.fillStyle=['#ff4fd8','#ffe66d','#42f5e9','#a58bff','#ff875c'][Math.floor(i/9)];ctx.fillRect(b.x,b.y,54,17)}});ctx.fillStyle='#42f5e9';ctx.fillRect(paddle.x,H-30,100,12);ctx.fillStyle='#ffe66d';ctx.beginPath();ctx.arc(ball.x,ball.y,8,0,Math.PI*2);ctx.fill();statusEl.textContent='Puntuación: '+score}
+function movePaddle(x){if(game==='pong')paddle.y=Math.max(0,Math.min(H-100,x-50));if(game==='breakout')paddle.x=Math.max(0,Math.min(W-100,x-50))}
+document.querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>choose(c.dataset.game)));
+document.querySelector('#start').addEventListener('click',start);
+document.querySelector('#pause').addEventListener('click',()=>{if(!timer)return;stop();statusEl.textContent='Pausado · pulsa Iniciar para reiniciar'});
+document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(game==='snake'){if((k==='arrowup'||k==='w')&&dir.y!==1)nextDir={x:0,y:-1};if((k==='arrowdown'||k==='s')&&dir.y!==-1)nextDir={x:0,y:1};if((k==='arrowleft'||k==='a')&&dir.x!==1)nextDir={x:-1,y:0};if((k==='arrowright'||k==='d')&&dir.x!==-1)nextDir={x:1,y:0}}else if(game==='pong'){if(k==='arrowup'||k==='w')paddle.y=Math.max(0,paddle.y-24);if(k==='arrowdown'||k==='s')paddle.y=Math.min(H-100,paddle.y+24)}else{if(k==='arrowleft'||k==='a')paddle.x=Math.max(0,paddle.x-28);if(k==='arrowright'||k==='d')paddle.x=Math.min(W-100,paddle.x+28)}});
+canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();movePaddle((e.clientX-r.left)*W/r.width)});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();movePaddle((e.touches[0].clientX-r.left)*W/r.width)},{passive:false});
+let touchStart=null;canvas.addEventListener('touchstart',e=>{touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});canvas.addEventListener('touchend',e=>{if(game!=='snake'||!touchStart)return;let dx=e.changedTouches[0].clientX-touchStart.x,dy=e.changedTouches[0].clientY-touchStart.y;if(Math.abs(dx)>Math.abs(dy)){if(dx>0&&dir.x!==-1)nextDir={x:1,y:0};else if(dx<0&&dir.x!==1)nextDir={x:-1,y:0}}else{if(dy>0&&dir.y!==-1)nextDir={x:0,y:1};else if(dy<0&&dir.y!==1)nextDir={x:0,y:-1}}touchStart=null});
+choose('snake');
+</script>
+</body></html>
